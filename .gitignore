@@ -1,0 +1,21 @@
+# 依赖
+node_modules/
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+
+# 构建产物（如果你要发布 dist，把下面这行删掉）
+# dist/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 本地调试
+*.log
+_tmp/

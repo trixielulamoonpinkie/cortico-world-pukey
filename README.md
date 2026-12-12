@@ -100,6 +100,7 @@ New-Item -ItemType Junction -Path "node_modules\cortico-world-pukey" `
 
 ## 文档 / Docs
 
+- [`docs/新手入门.md`](docs/新手入门.md) —— **第一次接手的人先看这个**：一局怎么走、四个工具怎么用、偷看话术、会崩的地方
 - [`docs/酒鬼女神-对战手册.md`](docs/酒鬼女神-对战手册.md) —— 规则、偷看话术、梵诡 18 条全表、决策树
 
 ## 已知的坑 / Known issues

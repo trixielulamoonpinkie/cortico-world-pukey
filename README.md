@@ -112,6 +112,19 @@ New-Item -ItemType Junction -Path "node_modules\cortico-world-pukey" `
 - 游戏崩了之后 Lua 循环会停，状态就冻住了，读出来的是崩之前那份
 - 面板没开的情况下，换规则走「改文件 + 发 PING」，会比面板慢一点
 
+---
+
+## 更新记录 / Changelog
+
+### v0.1.1
+
+- 洗杯事件不再刷屏：三个杯子都读得到、两次之间至少隔 20 秒、状态文件停更超过 90 秒当没在玩
+- 局势汇总里带上 FamLock 自检（`famcheck` / `famstat`）：没挂上、累计对账一眼能看到
+
+### v0.1.0
+
+- 首版：读 FamLock 状态文件 / 本地面板，四个工具、两个事件、一个面板
+
 ## License
 
 MIT

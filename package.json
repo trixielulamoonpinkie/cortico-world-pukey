@@ -1,6 +1,6 @@
 {
   "name": "cortico-world-pukey",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "酒鬼女神接口：局势读数、洗杯偷看、梵诡锁定。把 DSH 那边的 FamLock 接给 Cortico。",
   "type": "module",
   "main": "./src/index.ts",

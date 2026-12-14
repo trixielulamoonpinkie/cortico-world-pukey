@@ -1,5 +1,5 @@
 /** 酒鬼女神：读 FamLock 的状态，锁梵诡规则，洗杯和触发时叫醒她。 */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ToolDef, World, WorldHost, WorldWebUiDecl } from 'cortico/core/types.ts';
@@ -20,6 +20,10 @@ export interface PukeyState {
   me: string;
   you: string;
   subsys: string;
+  /** 梵诡自检：ok / bad(...) / pending */
+  famCheck: string;
+  /** 累计 rounds=N ok=M bad=K */
+  famStat: string;
   cups: { left: string; mid: string; right: string };
   log: string[];
 }
@@ -64,6 +68,8 @@ export class PukeyWorld implements World {
   private timer: ReturnType<typeof setInterval> | undefined;
   private lastGauge = '';
   private lastCups = '';
+  /** 上一次真的推过洗杯事件的时刻。防止文件一直在抖、或者世界被反复重建时刷屏。 */
+  private lastEmitAt = 0;
   private lastState: PukeyState | null = null;
   /** 面板不通用到这个时刻为止，避免每秒挂一个超时请求。 */
   private panelDownUntil = 0;
@@ -160,6 +166,8 @@ export class PukeyWorld implements World {
         me: field('me'),
         you: field('you'),
         subsys: field('subsys'),
+        famCheck: field('famcheck'),
+        famStat: field('famstat'),
         cups: { left, mid, right },
         log: [],
       };
@@ -180,6 +188,8 @@ export class PukeyWorld implements World {
     ];
     if (state.current !== '-') parts.push(`实际 ${state.current}`);
     if (state.suggested !== '-') parts.push(`游戏抽到 ${state.suggested}`);
+    if (state.famCheck.startsWith('bad')) parts.push(`自检没挂上 ${state.famCheck}`);
+    if (state.famStat && state.famStat !== '-') parts.push(state.famStat);
     return parts.join(' · ');
   }
 
@@ -377,6 +387,22 @@ export class PukeyWorld implements World {
 
     const gauge = state.gauge;
     const cups = `${state.cups.left}|${state.cups.mid}|${state.cups.right}`;
+
+    // 游戏根本没在跑就别叫醒她：状态文件停更超过 90 秒一律当无事发生。
+    // 不然关掉游戏之后那几个残留的旧数字会一直被她当成"又洗杯了"。
+    let idle = false;
+    try {
+      const age = Date.now() - statSync(join(this.cfg.dir, 'pukey_famlock_state.txt')).mtimeMs;
+      idle = age > 90_000;
+    } catch {
+      idle = true;
+    }
+    if (idle) {
+      this.lastGauge = gauge;
+      this.lastCups = cups;
+      return;
+    }
+
     if (baseline) {
       this.lastGauge = gauge;
       this.lastCups = cups;
@@ -393,7 +419,11 @@ export class PukeyWorld implements World {
     if (cups !== this.lastCups) {
       this.lastCups = cups;
       const readable = state.cups.left !== '?' && state.cups.mid !== '?' && state.cups.right !== '?';
-      if (readable) {
+      // 三杯都读得到、而且离上次推已经过了 20 秒，才真的发一条。
+      // 文件在洗杯动画里会来回抖，世界也可能被反复重建，没有这个闸就会一直刷。
+      const cooled = Date.now() - this.lastEmitAt >= 20_000;
+      if (readable && cooled) {
+        this.lastEmitAt = Date.now();
         await this.push(
           'pukey.shuffle',
           `【酒鬼女神】洗杯完成：左=${state.cups.left} 中=${state.cups.mid} 右=${state.cups.right}。挑一杯，只说一杯、只说一个数字。`,
